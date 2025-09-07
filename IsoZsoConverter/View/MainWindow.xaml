@@ -12,6 +12,10 @@
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
 
+    <Window.DataContext>
+        <viewModel:MainWindowVM />
+    </Window.DataContext>
+
 
     <Grid Margin="10">
         <Grid.RowDefinitions>

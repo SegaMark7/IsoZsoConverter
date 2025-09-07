@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Windows.Input;
 
 namespace IsoZsoConverter.ViewModel
@@ -49,10 +50,7 @@ namespace IsoZsoConverter.ViewModel
                 Files.Clear();
                 foreach (var file in dialog.FileNames)
                 {
-                    //Files.Add(new FileItem
-                    //{
-                    //    Name = Path.GetFileNameWithoutExtension(file)
-                    //});
+                    Files.Add(Path.GetFileNameWithoutExtension(file));
                 }
             }
         }
