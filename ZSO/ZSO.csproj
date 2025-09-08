@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{8538B7B2-B35B-4099-A2D1-77774F243C69}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>ZSO</RootNamespace>
+    <AssemblyName>ZSO</AssemblyName>
+    <TargetFrameworkVersion>v4.0</TargetFrameworkVersion>
+    <TargetFrameworkProfile>Client</TargetFrameworkProfile>
+    <FileAlignment>512</FileAlignment>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <AppDesigner Include="Properties\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Constants.cs" />
+    <Compile Include="DriveToIso.cs" />
+    <Compile Include="DriveToIsoEventArgs.cs" />
+    <Compile Include="DriveToIsoExceptionEventArgs.cs" />
+    <Compile Include="DriveToIsoExceptions.cs" />
+    <Compile Include="DriveToZso.cs" />
+    <Compile Include="DriveToZsoExceptionEventArgs.cs" />
+    <Compile Include="DriveToZsoExceptions.cs" />
+    <Compile Include="IsoToZso.cs" />
+    <Compile Include="IsoToZsoExceptionEventArgs.cs" />
+    <Compile Include="IsoToZsoExceptions.cs" />
+    <Compile Include="LZ4Extern.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="SafeNativeMethods.cs" />
+    <Compile Include="ZsoCompressionProgressEventArgs.cs" />
+    <Compile Include="ZsoDecompressionProgressEventArgs.cs" />
+    <Compile Include="ZSOReadStream.cs" />
+    <Compile Include="ZsoToIso.cs" />
+    <Compile Include="ZsoToIsoExceptionEventArgs.cs" />
+    <Compile Include="ZsoToIsoExceptions.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
