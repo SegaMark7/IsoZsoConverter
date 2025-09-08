@@ -1,7 +1,11 @@
-﻿namespace IsoZsoConverter.Model
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace IsoZsoConverter.Model
 {
-    public class GameInfo
+    public class GameInfo : ObservableObject
     {
+        private string _progress;
+
         /// <summary>
         /// 
         /// </summary>
@@ -11,15 +15,22 @@
             Name = name;
         }
 
-        public GameInfo(string name, string process, string proportion)
+        public GameInfo(string name, string process, string proportion, string path)
         {
             Name = name;
-            Process = process;
+            Progress = process;
             Proportion = proportion;
+            Path = path;
         }
 
+
         public string Name { get; set; }
-        public string Process { get; set; }
+        public string Progress
+        {
+            get => _progress;
+            set => SetProperty(ref _progress, value);
+        }
         public string Proportion { get; set; }
+        public string Path { get; set; }
     }
 }

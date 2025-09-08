@@ -36,7 +36,7 @@
                     Margin="0,0,20,0"
                     Content="ISO -&gt; ZSO"
                     IsChecked="True" />
-                <RadioButton Content="ZSO -&gt; ISO" />
+                <RadioButton Content="ZSO -&gt; ISO" IsEnabled="False" />
             </StackPanel>
         </GroupBox>
 
@@ -53,8 +53,8 @@
                     <Button
                         Width="80"
                         Margin="0,0,5,0"
-                        Content="Очистить"
-                        IsEnabled="False" />
+                        Command="{Binding ClearFilesCommand}"
+                        Content="Очистить" />
                     <Button
                         Width="80"
                         Command="{Binding BrowseFilesCommand}"
@@ -65,14 +65,28 @@
 
         <!--  Таблица файлов  -->
         <DataGrid
+            x:Name="GamesTable"
             Grid.Row="2"
             Margin="0,0,0,10"
             AutoGenerateColumns="False"
-            HeadersVisibility="Column">
+            HeadersVisibility="Column"
+            ItemsSource="{Binding GameInfos}">
             <DataGrid.Columns>
-                <DataGridTextColumn Width="*" Header="Имя файла" />
-                <DataGridTextColumn Width="100" Header="Прогресс %" />
-                <DataGridTextColumn Width="100" Header="Пропорции" />
+                <DataGridTextColumn
+                    Width="*"
+                    Binding="{Binding Name}"
+                    Header="Имя файла"
+                    IsReadOnly="True" />
+                <DataGridTextColumn
+                    Width="100"
+                    Binding="{Binding Progress}"
+                    Header="Прогресс %"
+                    IsReadOnly="True" />
+                <DataGridTextColumn
+                    Width="100"
+                    Binding="{Binding Proportion}"
+                    Header="Пропорции"
+                    IsReadOnly="True" />
             </DataGrid.Columns>
         </DataGrid>
 
@@ -82,12 +96,15 @@
             Margin="0,0,0,10"
             Header="Выходной каталог">
             <DockPanel Margin="5">
-                <TextBox Width="400" DockPanel.Dock="Left" />
+                <TextBox
+                    Width="400"
+                    DockPanel.Dock="Left"
+                    Text="{Binding OutputPath}" />
                 <Button
                     Width="80"
                     Margin="5,0,0,0"
-                    Content="Обзор"
-                    IsEnabled="False" />
+                    Command="{Binding OutputPathCommand}"
+                    Content="Обзор" />
             </DockPanel>
         </GroupBox>
 
@@ -95,17 +112,19 @@
         <DockPanel Grid.Row="4" Margin="5">
             <!--  Прогресс бар  -->
             <ProgressBar
+                x:Name="PB_convert"
                 Width="405"
                 Height="20"
                 DockPanel.Dock="Left"
                 Maximum="100"
                 Minimum="0"
+                Visibility="Collapsed"
                 Value="0" />
             <!--  Кнопка Начать  -->
             <Button
                 Width="80"
-                Content="Начать"
-                IsEnabled="False" />
+                Command="{Binding ConvertCommand}"
+                Content="Начать" />
         </DockPanel>
 
     </Grid>
