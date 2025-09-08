@@ -12,4 +12,10 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="ZSO">
+      <HintPath>..\3rdparty\ZSO.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>
