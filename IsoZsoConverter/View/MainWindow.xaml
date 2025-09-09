@@ -31,7 +31,10 @@
             Grid.Row="0"
             Margin="0,0,0,10"
             Header="Выбрать режим">
-            <StackPanel Margin="10,5,0,5" Orientation="Horizontal">
+            <StackPanel
+                Margin="10,5,0,5"
+                IsEnabled="{Binding IsNotConverting}"
+                Orientation="Horizontal">
                 <RadioButton
                     Margin="0,0,20,0"
                     Content="ISO -&gt; ZSO"
@@ -54,11 +57,13 @@
                         Width="80"
                         Margin="0,0,5,0"
                         Command="{Binding ClearFilesCommand}"
-                        Content="Очистить" />
+                        Content="Очистить"
+                        IsEnabled="{Binding IsNotConverting}" />
                     <Button
                         Width="80"
                         Command="{Binding BrowseFilesCommand}"
-                        Content="Обзор" />
+                        Content="Обзор"
+                        IsEnabled="{Binding IsNotConverting}" />
                 </StackPanel>
             </DockPanel>
         </GroupBox>
@@ -70,6 +75,7 @@
             Margin="0,0,0,10"
             AutoGenerateColumns="False"
             HeadersVisibility="Column"
+            IsReadOnly="{Binding IsNotConverting}"
             ItemsSource="{Binding GameInfos}">
             <DataGrid.Columns>
                 <DataGridTextColumn
@@ -99,12 +105,13 @@
                 <TextBox
                     Width="400"
                     DockPanel.Dock="Left"
-                    Text="{Binding OutputPath}" />
+                    Text="{Binding OutputDir}" />
                 <Button
                     Width="80"
                     Margin="5,0,0,0"
                     Command="{Binding OutputPathCommand}"
-                    Content="Обзор" />
+                    Content="Обзор"
+                    IsEnabled="{Binding IsNotConverting}" />
             </DockPanel>
         </GroupBox>
 
@@ -124,7 +131,8 @@
             <Button
                 Width="80"
                 Command="{Binding ConvertCommand}"
-                Content="Начать" />
+                Content="Начать"
+                IsEnabled="{Binding IsNotConverting}" />
         </DockPanel>
 
     </Grid>
