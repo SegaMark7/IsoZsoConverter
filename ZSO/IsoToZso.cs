@@ -1,4 +1,5 @@
-﻿using System;
+﻿using K4os.Compression.LZ4;
+using System;
 using System.IO;
 using System.Threading;
 
@@ -68,15 +69,15 @@ namespace ZSO
                         return;
                     }
 
-                    if (File.Exists(ZsoFilePath))
-                    {
-                        this.ProgressException?.Invoke(this, new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.ZsoFileAlreadyExists));
-                        return;
-                    }
+                    //if (File.Exists(ZsoFilePath))
+                    //{
+                    //    this.ProgressException?.Invoke(this, new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.ZsoFileAlreadyExists));
+                    //    return;
+                    //}
 
                     _autoEvent.Reset();
                     FileStream fileStream = new FileStream(IsoFilePath, FileMode.Open);
-                    FileStream fileStream2 = new FileStream(ZsoFilePath, FileMode.CreateNew);
+                    FileStream fileStream2 = new FileStream(ZsoFilePath, FileMode.OpenOrCreate);
                     if (fileStream.Length <= 0)
                     {
                         this.ProgressException?.Invoke(this, new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.IsoFileIsInvalid));
@@ -122,7 +123,10 @@ namespace ZSO
                         int num5 = fileStream.Read(array2, 0, 2048);
                         int num6 = 10240;
                         byte[] array3 = new byte[num6];
-                        int num7 = LZ4Extern.LZ4_compress_default(array2, array3, num5, num6);
+                        int num7 = LZ4Codec.Encode(
+                                        array2, 0, num5,      // входной буфер и размер
+                                        array3, 0, num6       // выходной буфер и размер
+                                    );
                         if (num2 % (ulong)(1L << (int)b) != 0)
                         {
                             uint num8 = (uint)((uint)(1 << (int)b) - num2 % (uint)(1 << (int)b));
