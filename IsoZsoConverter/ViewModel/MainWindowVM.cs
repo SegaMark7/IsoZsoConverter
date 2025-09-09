@@ -19,23 +19,22 @@ namespace IsoZsoConverter.ViewModel
     public class MainWindowVM : ObservableObject
     {
         private ConvertMode _selectedMode = ConvertMode.IsoToZso;
-        private string _outputPath;
+        private string? _outputPath;
+        private int _curGameIndex = 0;
         private IsoToZso _convIsoToZso = new();
         private ZsoToIso _convZsoToIso = new();
+        private bool _isNotConverting = true;
 
         public MainWindowVM()
         {
 
             _convIsoToZso.ProgressChanged += IsoToZsoProgressChanged;
-            //this.convIsoToZso.ProgressCompleted += delegate (object a0, EventArgs a1)
-            //{
-            //    this.IsoToZsoProgressCompleted((IsoToZso)a0, a1);
-            //};
+            _convIsoToZso.ProgressCompleted += IsoToZsoProgressCompleted;
             //this.convIsoToZso.ProgressCanceled += delegate (object a0, EventArgs a1)
             //{
             //    this.IsoToZsoProgressCanceled((IsoToZso)a0, a1);
             //};
-            //this.convIsoToZso.ProgressException += this.IsoToZsoProgressException;
+            _convIsoToZso.ProgressException += IsoToZsoProgressException;
             //this.convZsoToIso.ProgressChanged += this.ZsoToIsoProgressChanged;
             //this.convZsoToIso.ProgressCompleted += this.ZsoToIsoProgressCompleted;
             //this.convZsoToIso.ProgressCanceled += this.ZsoToIsoProgressCanceled;
@@ -47,9 +46,43 @@ namespace IsoZsoConverter.ViewModel
             ConvertCommand = new RelayCommand(Convert);
         }
 
+
         private void IsoToZsoProgressChanged(object? sender, ZsoCompressionProgressEventArgs e)
         {
-            GameInfos[0].Progress = $"{e.Percent}%";
+            GameInfos[_curGameIndex].Progress = $"{e.Percent}%";
+        }
+
+        private void IsoToZsoProgressCompleted(object? sender, EventArgs e)
+        {
+            GameInfos[_curGameIndex].Progress = "100%";
+
+            ++_curGameIndex;
+            if (_curGameIndex < GameInfos.Count)
+            {
+                string outputPath;
+                switch (SelectedMode)
+                {
+                    case ConvertMode.IsoToZso:
+                        outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".zso");
+                        this._convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                        break;
+                    case ConvertMode.ZsoToIso:
+                        outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".iso");
+                        this._convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                        break;
+                }
+            }
+            else
+            {
+                _curGameIndex = 0;
+                MessageBox.Show("Все файлы успешно конвертированы", "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
+                IsNotConverting = true;
+            }
+        }
+
+        private void IsoToZsoProgressException(object? sender, IsoToZsoExceptionEventArgs e)
+        {
+            MessageBox.Show(e.Msg, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
         }
 
         public ConvertMode SelectedMode
@@ -57,10 +90,15 @@ namespace IsoZsoConverter.ViewModel
             get => _selectedMode;
             set => SetProperty(ref _selectedMode, value);
         }
-        public string OutputPath
+        public string? OutputDir
         {
             get => _outputPath;
             set => SetProperty(ref _outputPath, value);
+        }
+        public bool IsNotConverting
+        {
+            get => _isNotConverting;
+            set => SetProperty(ref _isNotConverting, value);
         }
 
         public ObservableCollection<GameInfo> GameInfos { get; } = [];
@@ -90,6 +128,7 @@ namespace IsoZsoConverter.ViewModel
                 {
                     GameInfos.Add(new GameInfo(Path.GetFileNameWithoutExtension(filePath), "0%", "-", filePath));
                 }
+                OutputDir = Path.GetDirectoryName(dialog.FileNames[0]);
             }
         }
 
@@ -99,7 +138,7 @@ namespace IsoZsoConverter.ViewModel
 
             if (dialog.ShowDialog() == true)
             {
-                OutputPath = dialog.FolderName;
+                OutputDir = dialog.FolderName;
             }
         }
 
@@ -107,24 +146,21 @@ namespace IsoZsoConverter.ViewModel
         {
             try
             {
+                string outputPath;
                 switch (SelectedMode)
                 {
                     case ConvertMode.IsoToZso:
-                        foreach (var game in GameInfos)
-                        {
-                            string outputPath = Path.Combine(OutputPath, game.Name + ".zso");
-                            this._convIsoToZso.Run(game.Path, outputPath);
-                        }
-                        //MessageBox.Show("Все файлы успешно конвертированы", "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
+                        outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".zso");
+                        this._convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                        IsNotConverting = false;
                         break;
                     case ConvertMode.ZsoToIso:
-                        foreach (var game in GameInfos)
-                        {
-                            string outputPath = Path.Combine(OutputPath, game.Name + ".iso");
-                            this._convZsoToIso.Run(game.Path, outputPath);
-                        }
-                        MessageBox.Show("Все файлы успешно конвертированы", "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
+                        outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".iso");
+                        this._convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                        IsNotConverting = false;
                         break;
+                    default:
+                        throw new NotImplementedException("Unknown convert mode");
                 }
             }
             catch (Exception ex)
