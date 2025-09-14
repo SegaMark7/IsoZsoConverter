@@ -1,5 +1,4 @@
-﻿using System.Configuration;
-using System.Data;
+﻿using IsoZsoConverter.ViewModel;
 using System.Windows;
 
 namespace IsoZsoConverter
@@ -9,6 +8,20 @@ namespace IsoZsoConverter
     /// </summary>
     public partial class App : Application
     {
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+
+            var vm = new MainWindowVM();
+            vm.LoadFromArgs(e.Args);
+
+            var window = new MainWindow
+            {
+                DataContext = vm
+            };
+
+            window.Show();
+        }
     }
 
 }

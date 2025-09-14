@@ -8,13 +8,8 @@
     Title="IsoZsoConverter v1.0"
     Width="560"
     Height="600"
-    d:DataContext="{d:DesignInstance viewModel:MainWindowVM}"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
-
-    <Window.DataContext>
-        <viewModel:MainWindowVM />
-    </Window.DataContext>
 
 
     <Grid Margin="10">

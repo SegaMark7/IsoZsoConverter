@@ -168,5 +168,26 @@ namespace IsoZsoConverter.ViewModel
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+
+        public void LoadFromArgs(string[] args)
+        {
+            if (args == null || args.Length == 0)
+                return;
+
+            GameInfos.Clear();
+
+            foreach (var file in args)
+            {
+                if (!File.Exists(file))
+                    continue;
+
+                GameInfos.Add(new GameInfo(Path.GetFileNameWithoutExtension(file))
+                {
+                    Progress = "0%",
+                    Proportion = "-"
+                });
+            }
+            OutputDir = Path.GetDirectoryName(args[0]);
+        }
     }
 }
