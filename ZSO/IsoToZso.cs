@@ -65,7 +65,7 @@ namespace ZSO
                 {
                     if (!File.Exists(IsoFilePath))
                     {
-                        this.ProgressException?.Invoke(this, new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.IsoFileNotFound));
+                        this.ProgressException?.Invoke(this, new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.IsoFileNotFound));//TODO: e.Msg=null
                         return;
                     }
 
@@ -76,8 +76,8 @@ namespace ZSO
                     //}
 
                     _autoEvent.Reset();
-                    FileStream fileStream = new FileStream(IsoFilePath, FileMode.Open);
-                    FileStream fileStream2 = new FileStream(ZsoFilePath, FileMode.OpenOrCreate);
+                    using FileStream fileStream = new FileStream(IsoFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using FileStream fileStream2 = new FileStream(ZsoFilePath, FileMode.OpenOrCreate);
                     if (fileStream.Length <= 0)
                     {
                         this.ProgressException?.Invoke(this, new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.IsoFileIsInvalid));
