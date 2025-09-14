@@ -52,13 +52,11 @@
                         Width="80"
                         Margin="0,0,5,0"
                         Command="{Binding ClearFilesCommand}"
-                        Content="Очистить"
-                        IsEnabled="{Binding IsFormUnlock}" />
+                        Content="Очистить" />
                     <Button
                         Width="80"
                         Command="{Binding BrowseFilesCommand}"
-                        Content="Обзор"
-                        IsEnabled="{Binding IsFormUnlock}" />
+                        Content="Обзор" />
                 </StackPanel>
             </DockPanel>
         </GroupBox>
@@ -108,8 +106,7 @@
                     Width="80"
                     Margin="5,0,0,0"
                     Command="{Binding OutputPathCommand}"
-                    Content="Обзор"
-                    IsEnabled="{Binding IsFormUnlock}" />
+                    Content="Обзор" />
             </DockPanel>
         </GroupBox>
 

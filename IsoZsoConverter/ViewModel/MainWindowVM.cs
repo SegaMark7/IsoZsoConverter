@@ -22,7 +22,6 @@ namespace IsoZsoConverter.ViewModel
         private int _curGameIndex = 0;
         private IsoToZso _convIsoToZso = new();
         private ZsoToIso _convZsoToIso = new();
-        private bool _isFormUnlock = true;
         private bool _isConverting = false;
 
         public MainWindowVM()
@@ -40,10 +39,12 @@ namespace IsoZsoConverter.ViewModel
             //this.convZsoToIso.ProgressCanceled += this.ZsoToIsoProgressCanceled;
             //this.convZsoToIso.ProgressException += this.ZsoToIsoProgressException;
 
-            BrowseFilesCommand = new RelayCommand(BrowseFiles, () => IsFormUnlock);
-            ClearFilesCommand = new RelayCommand(() => GameInfos.Clear());
-            OutputPathCommand = new RelayCommand(BrowseOutDir, () => IsFormUnlock);
-            ConvertCommand = new RelayCommand(Convert, () => IsFormUnlock && GameInfos.Count > 0);
+            GameInfos.CollectionChanged += (_, __) => ConvertCommand?.NotifyCanExecuteChanged();
+
+            BrowseFilesCommand = new RelayCommand(BrowseFiles, () => !IsConverting);
+            ClearFilesCommand = new RelayCommand(() => GameInfos.Clear(), () => !IsConverting);
+            OutputPathCommand = new RelayCommand(BrowseOutDir, () => !IsConverting);
+            ConvertCommand = new RelayCommand(Convert, () => !IsConverting && GameInfos.Count > 0);
         }
 
 
@@ -76,7 +77,6 @@ namespace IsoZsoConverter.ViewModel
             {
                 _curGameIndex = 0;
                 MessageBox.Show("Все файлы успешно конвертированы", "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
-                IsFormUnlock = true;
                 IsConverting = false;
             }
         }
@@ -97,15 +97,24 @@ namespace IsoZsoConverter.ViewModel
             get => _outputPath;
             set => SetProperty(ref _outputPath, value);
         }
-        public bool IsFormUnlock
-        {
-            get => _isFormUnlock;
-            set => SetProperty(ref _isFormUnlock, value);
-        }
+
         public bool IsConverting
         {
             get => _isConverting;
-            set => SetProperty(ref _isConverting, value);
+            set
+            {
+                if (SetProperty(ref _isConverting, value))
+                {
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        ClearFilesCommand.NotifyCanExecuteChanged();
+                        ConvertCommand.NotifyCanExecuteChanged();
+                        BrowseFilesCommand.NotifyCanExecuteChanged();
+                        OutputPathCommand.NotifyCanExecuteChanged();
+                    });
+
+                }
+            }
         }
 
         public ObservableCollection<GameInfo> GameInfos { get; } = [];
@@ -177,12 +186,12 @@ namespace IsoZsoConverter.ViewModel
                     case ConvertMode.IsoToZso:
                         outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".zso");
                         this._convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
-                        IsFormUnlock = false;
+                        IsConverting = true;
                         break;
                     case ConvertMode.ZsoToIso:
                         outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".iso");
                         this._convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
-                        IsFormUnlock = false;
+                        IsConverting = true;
                         break;
                     default:
                         throw new NotImplementedException("Unknown convert mode");
