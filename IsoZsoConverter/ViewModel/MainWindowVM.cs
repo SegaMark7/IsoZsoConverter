@@ -181,6 +181,11 @@ namespace IsoZsoConverter.ViewModel
             try
             {
                 string outputPath;
+                if (string.IsNullOrEmpty(OutputDir))
+                {
+                    throw new Exception("Output dir is empty");
+                }
+
                 switch (SelectedMode)
                 {
                     case ConvertMode.IsoToZso:
