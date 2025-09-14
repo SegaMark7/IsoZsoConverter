@@ -28,7 +28,7 @@
             Header="Выбрать режим">
             <StackPanel
                 Margin="10,5,0,5"
-                IsEnabled="{Binding IsNotConverting}"
+                IsEnabled="{Binding IsFormUnlock}"
                 Orientation="Horizontal">
                 <RadioButton
                     Margin="0,0,20,0"
@@ -53,12 +53,12 @@
                         Margin="0,0,5,0"
                         Command="{Binding ClearFilesCommand}"
                         Content="Очистить"
-                        IsEnabled="{Binding IsNotConverting}" />
+                        IsEnabled="{Binding IsFormUnlock}" />
                     <Button
                         Width="80"
                         Command="{Binding BrowseFilesCommand}"
                         Content="Обзор"
-                        IsEnabled="{Binding IsNotConverting}" />
+                        IsEnabled="{Binding IsFormUnlock}" />
                 </StackPanel>
             </DockPanel>
         </GroupBox>
@@ -68,9 +68,12 @@
             x:Name="GamesTable"
             Grid.Row="2"
             Margin="0,0,0,10"
+            AllowDrop="True"
             AutoGenerateColumns="False"
+            DragOver="DataGrid_DragOver"
+            Drop="DataGrid_Drop"
             HeadersVisibility="Column"
-            IsReadOnly="{Binding IsNotConverting}"
+            IsReadOnly="{Binding IsConverting}"
             ItemsSource="{Binding GameInfos}">
             <DataGrid.Columns>
                 <DataGridTextColumn
@@ -100,13 +103,13 @@
                 <TextBox
                     Width="400"
                     DockPanel.Dock="Left"
-                    Text="{Binding OutputDir}" />
+                    Text="{Binding OutputDir, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button
                     Width="80"
                     Margin="5,0,0,0"
                     Command="{Binding OutputPathCommand}"
                     Content="Обзор"
-                    IsEnabled="{Binding IsNotConverting}" />
+                    IsEnabled="{Binding IsFormUnlock}" />
             </DockPanel>
         </GroupBox>
 
@@ -126,8 +129,7 @@
             <Button
                 Width="80"
                 Command="{Binding ConvertCommand}"
-                Content="Начать"
-                IsEnabled="{Binding IsNotConverting}" />
+                Content="Начать" />
         </DockPanel>
 
     </Grid>

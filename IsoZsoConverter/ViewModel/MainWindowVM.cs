@@ -5,7 +5,6 @@ using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
-using System.Windows.Input;
 using ZSO;
 
 namespace IsoZsoConverter.ViewModel
@@ -23,7 +22,8 @@ namespace IsoZsoConverter.ViewModel
         private int _curGameIndex = 0;
         private IsoToZso _convIsoToZso = new();
         private ZsoToIso _convZsoToIso = new();
-        private bool _isNotConverting = true;
+        private bool _isFormUnlock = true;
+        private bool _isConverting = false;
 
         public MainWindowVM()
         {
@@ -40,10 +40,10 @@ namespace IsoZsoConverter.ViewModel
             //this.convZsoToIso.ProgressCanceled += this.ZsoToIsoProgressCanceled;
             //this.convZsoToIso.ProgressException += this.ZsoToIsoProgressException;
 
-            BrowseFilesCommand = new RelayCommand(BrowseFiles);
+            BrowseFilesCommand = new RelayCommand(BrowseFiles, () => IsFormUnlock);
             ClearFilesCommand = new RelayCommand(() => GameInfos.Clear());
-            OutputPathCommand = new RelayCommand(BrowseOutDir);
-            ConvertCommand = new RelayCommand(Convert);
+            OutputPathCommand = new RelayCommand(BrowseOutDir, () => IsFormUnlock);
+            ConvertCommand = new RelayCommand(Convert, () => IsFormUnlock && GameInfos.Count > 0);
         }
 
 
@@ -76,13 +76,15 @@ namespace IsoZsoConverter.ViewModel
             {
                 _curGameIndex = 0;
                 MessageBox.Show("Все файлы успешно конвертированы", "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
-                IsNotConverting = true;
+                IsFormUnlock = true;
+                IsConverting = false;
             }
         }
 
         private void IsoToZsoProgressException(object? sender, IsoToZsoExceptionEventArgs e)
         {
             MessageBox.Show(e.Msg, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            IsConverting = false;
         }
 
         public ConvertMode SelectedMode
@@ -95,18 +97,44 @@ namespace IsoZsoConverter.ViewModel
             get => _outputPath;
             set => SetProperty(ref _outputPath, value);
         }
-        public bool IsNotConverting
+        public bool IsFormUnlock
         {
-            get => _isNotConverting;
-            set => SetProperty(ref _isNotConverting, value);
+            get => _isFormUnlock;
+            set => SetProperty(ref _isFormUnlock, value);
+        }
+        public bool IsConverting
+        {
+            get => _isConverting;
+            set => SetProperty(ref _isConverting, value);
         }
 
         public ObservableCollection<GameInfo> GameInfos { get; } = [];
 
-        public ICommand BrowseFilesCommand { get; }
-        public ICommand ClearFilesCommand { get; }
-        public ICommand OutputPathCommand { get; }
-        public ICommand ConvertCommand { get; }
+        public RelayCommand BrowseFilesCommand { get; }
+        public RelayCommand ClearFilesCommand { get; }
+        public RelayCommand OutputPathCommand { get; }
+        public RelayCommand ConvertCommand { get; }
+
+        public void AddFiles(IEnumerable<string> filePaths)
+        {
+            foreach (var file in filePaths)
+            {
+                if (!File.Exists(file))
+                    continue;
+
+                GameInfos.Add(new GameInfo(Path.GetFileNameWithoutExtension(file))
+                {
+                    Progress = "0%",
+                    Proportion = "-",
+                    Path = file
+                });
+            }
+            if (string.IsNullOrEmpty(OutputDir))
+            {
+                OutputDir = Path.GetDirectoryName(filePaths.First());
+            }
+            ConvertCommand?.NotifyCanExecuteChanged();
+        }
 
         private void BrowseFiles()
         {
@@ -124,11 +152,7 @@ namespace IsoZsoConverter.ViewModel
             if (dialog.ShowDialog() == true)
             {
                 GameInfos.Clear();
-                foreach (var filePath in dialog.FileNames)
-                {
-                    GameInfos.Add(new GameInfo(Path.GetFileNameWithoutExtension(filePath), "0%", "-", filePath));
-                }
-                OutputDir = Path.GetDirectoryName(dialog.FileNames[0]);
+                AddFiles(dialog.FileNames);
             }
         }
 
@@ -144,6 +168,7 @@ namespace IsoZsoConverter.ViewModel
 
         private void Convert()
         {
+            IsConverting = true;
             try
             {
                 string outputPath;
@@ -152,12 +177,12 @@ namespace IsoZsoConverter.ViewModel
                     case ConvertMode.IsoToZso:
                         outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".zso");
                         this._convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
-                        IsNotConverting = false;
+                        IsFormUnlock = false;
                         break;
                     case ConvertMode.ZsoToIso:
                         outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".iso");
                         this._convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
-                        IsNotConverting = false;
+                        IsFormUnlock = false;
                         break;
                     default:
                         throw new NotImplementedException("Unknown convert mode");
@@ -166,6 +191,7 @@ namespace IsoZsoConverter.ViewModel
             catch (Exception ex)
             {
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                IsConverting = false;
             }
         }
 
@@ -175,19 +201,7 @@ namespace IsoZsoConverter.ViewModel
                 return;
 
             GameInfos.Clear();
-
-            foreach (var file in args)
-            {
-                if (!File.Exists(file))
-                    continue;
-
-                GameInfos.Add(new GameInfo(Path.GetFileNameWithoutExtension(file))
-                {
-                    Progress = "0%",
-                    Proportion = "-"
-                });
-            }
-            OutputDir = Path.GetDirectoryName(args[0]);
+            AddFiles(args);
         }
     }
 }
