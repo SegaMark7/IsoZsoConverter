@@ -26,10 +26,7 @@
             Grid.Row="0"
             Margin="0,0,0,10"
             Header="Выбрать режим">
-            <StackPanel
-                Margin="10,5,0,5"
-                IsEnabled="{Binding IsFormUnlock}"
-                Orientation="Horizontal">
+            <StackPanel Margin="10,5,0,5" Orientation="Horizontal">
                 <RadioButton
                     Margin="0,0,20,0"
                     Content="ISO -&gt; ZSO"
