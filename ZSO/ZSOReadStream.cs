@@ -4,10 +4,8 @@ using System.Security.Cryptography;
 
 namespace ZSO
 {
-	// Token: 0x02000014 RID: 20
 	public class ZSOReadStream : Stream
 	{
-		// Token: 0x06000057 RID: 87 RVA: 0x00003B24 File Offset: 0x00001D24
 		public ZSOReadStream(string filePath, string debugIsoPath = null)
 		{
 			this.isDebug = (debugIsoPath != null);
@@ -52,8 +50,6 @@ namespace ZSO
 			}
 		}
 
-		// Token: 0x17000012 RID: 18
-		// (get) Token: 0x06000058 RID: 88 RVA: 0x00003CE9 File Offset: 0x00001EE9
 		public override bool CanRead
 		{
 			get
@@ -62,8 +58,6 @@ namespace ZSO
 			}
 		}
 
-		// Token: 0x17000013 RID: 19
-		// (get) Token: 0x06000059 RID: 89 RVA: 0x00003CEC File Offset: 0x00001EEC
 		public override bool CanSeek
 		{
 			get
@@ -72,8 +66,6 @@ namespace ZSO
 			}
 		}
 
-		// Token: 0x17000014 RID: 20
-		// (get) Token: 0x0600005A RID: 90 RVA: 0x00003CEF File Offset: 0x00001EEF
 		public override bool CanWrite
 		{
 			get
@@ -82,8 +74,6 @@ namespace ZSO
 			}
 		}
 
-		// Token: 0x17000015 RID: 21
-		// (get) Token: 0x0600005B RID: 91 RVA: 0x00003CF2 File Offset: 0x00001EF2
 		public override long Length
 		{
 			get
@@ -92,18 +82,13 @@ namespace ZSO
 			}
 		}
 
-		// Token: 0x17000016 RID: 22
-		// (get) Token: 0x0600005C RID: 92 RVA: 0x00003CFA File Offset: 0x00001EFA
-		// (set) Token: 0x0600005D RID: 93 RVA: 0x00003D02 File Offset: 0x00001F02
 		public override long Position { get; set; }
 
-		// Token: 0x0600005E RID: 94 RVA: 0x00003D0B File Offset: 0x00001F0B
 		public override void Flush()
 		{
 			this.isoStream.Flush();
 		}
 
-		// Token: 0x0600005F RID: 95 RVA: 0x00003D18 File Offset: 0x00001F18
 		public override long Seek(long offset, SeekOrigin origin)
 		{
 			if (origin == SeekOrigin.Begin)
@@ -121,13 +106,11 @@ namespace ZSO
 			return this.Position;
 		}
 
-		// Token: 0x06000060 RID: 96 RVA: 0x00003D46 File Offset: 0x00001F46
 		public override void SetLength(long value)
 		{
 			throw new NotSupportedException();
 		}
 
-		// Token: 0x06000061 RID: 97 RVA: 0x00003D4D File Offset: 0x00001F4D
 		private string GetMd5(byte[] bytes, int bytesL)
 		{
 			MD5 md = MD5.Create();
@@ -135,7 +118,6 @@ namespace ZSO
 			return BitConverter.ToString(md.Hash).Replace("-", "");
 		}
 
-		// Token: 0x06000062 RID: 98 RVA: 0x00003D78 File Offset: 0x00001F78
 		public override int Read(byte[] reqBuffer, int reqOffset, int reqCount)
 		{
 			long num = this.Position / (long)((ulong)this.block_size);
@@ -222,13 +204,11 @@ namespace ZSO
 			return num4;
 		}
 
-		// Token: 0x06000063 RID: 99 RVA: 0x00003FB8 File Offset: 0x000021B8
 		public override void Write(byte[] buffer, int offset, int count)
 		{
 			throw new NotSupportedException();
 		}
 
-		// Token: 0x06000064 RID: 100 RVA: 0x00003FBF File Offset: 0x000021BF
 		public override void Close()
 		{
 			this.isoStream.Close();
@@ -239,7 +219,6 @@ namespace ZSO
 			base.Close();
 		}
 
-		// Token: 0x06000065 RID: 101 RVA: 0x00003FE5 File Offset: 0x000021E5
 		protected override void Dispose(bool disposing)
 		{
 			this.isoStream.Close();
@@ -252,46 +231,19 @@ namespace ZSO
 			base.Dispose(disposing);
 		}
 
-		// Token: 0x04000052 RID: 82
 		public const uint ZISO_HEADER_SIZE = 24U;
-
-		// Token: 0x04000053 RID: 83
 		public const uint ZISO_IDX_MAX_ENTRIES = 256U;
-
-		// Token: 0x04000054 RID: 84
 		private uint magic;
-
-		// Token: 0x04000055 RID: 85
 		private uint header_size;
-
-		// Token: 0x04000056 RID: 86
 		private ulong total_bytes;
-
-		// Token: 0x04000057 RID: 87
 		private uint block_size;
-
-		// Token: 0x04000058 RID: 88
 		private byte ver;
-
-		// Token: 0x04000059 RID: 89
 		private byte align;
-
-		// Token: 0x0400005A RID: 90
 		private byte[] rsv_06 = new byte[2];
-
-		// Token: 0x0400005B RID: 91
 		private FileStream isoStream;
-
-		// Token: 0x0400005C RID: 92
 		private FileStream isoStreamReal;
-
-		// Token: 0x0400005D RID: 93
 		private uint[] indexesBuff;
-
-		// Token: 0x0400005E RID: 94
 		private long total_block;
-
-		// Token: 0x0400005F RID: 95
 		private bool isDebug;
 	}
 }

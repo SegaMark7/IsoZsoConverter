@@ -5,36 +5,18 @@ using System.Threading;
 
 namespace ZSO
 {
-    // Token: 0x02000005 RID: 5
     public class DriveToIso
     {
-        // Token: 0x14000001 RID: 1
-        // (add) Token: 0x06000006 RID: 6 RVA: 0x00002090 File Offset: 0x00000290
-        // (remove) Token: 0x06000007 RID: 7 RVA: 0x000020C8 File Offset: 0x000002C8
         public event EventHandler<DriveToIsoEventArgs> ProgressChanged;
-
-        // Token: 0x14000002 RID: 2
-        // (add) Token: 0x06000008 RID: 8 RVA: 0x00002100 File Offset: 0x00000300
-        // (remove) Token: 0x06000009 RID: 9 RVA: 0x00002138 File Offset: 0x00000338
         public event EventHandler ProgressCanceled;
-
-        // Token: 0x14000003 RID: 3
-        // (add) Token: 0x0600000A RID: 10 RVA: 0x00002170 File Offset: 0x00000370
-        // (remove) Token: 0x0600000B RID: 11 RVA: 0x000021A8 File Offset: 0x000003A8
         public event EventHandler ProgressCompleted;
-
-        // Token: 0x14000004 RID: 4
-        // (add) Token: 0x0600000C RID: 12 RVA: 0x000021E0 File Offset: 0x000003E0
-        // (remove) Token: 0x0600000D RID: 13 RVA: 0x00002218 File Offset: 0x00000418
         public event EventHandler<DriveToIsoExceptionEventArgs> ProgressException;
 
-        // Token: 0x0600000E RID: 14 RVA: 0x0000224D File Offset: 0x0000044D
         public DriveToIso()
         {
             this._autoEvent = new AutoResetEvent(false);
         }
 
-        // Token: 0x0600000F RID: 15 RVA: 0x0000226C File Offset: 0x0000046C
         public void CreateIso(string discPath, string output)
         {
             if (this._thWorks != null && this._thWorks.ThreadState == ThreadState.Running)
@@ -48,14 +30,11 @@ namespace ZSO
             this._thWorks.Start();
         }
 
-        // Token: 0x06000010 RID: 16 RVA: 0x000022CF File Offset: 0x000004CF
         public void Abort()
         {
             this._autoEvent.Set();
         }
 
-        // Token: 0x17000004 RID: 4
-        // (get) Token: 0x06000011 RID: 17 RVA: 0x000022DD File Offset: 0x000004DD
         public bool IsRunning
         {
             get
@@ -171,14 +150,12 @@ namespace ZSO
             }
         }
 
-        // Token: 0x06000013 RID: 19 RVA: 0x000025F0 File Offset: 0x000007F0
         private SafeFileHandle CreateFileDevice(string path)
         {
             string str = path.EndsWith("\\") ? path.Substring(0, path.Length - 1) : path;
             return new SafeFileHandle(SafeNativeMethods.CreateFile("\\\\.\\" + str, 2147483648U, 1U, IntPtr.Zero, 3U, 128U, IntPtr.Zero), true);
         }
 
-        // Token: 0x06000014 RID: 20 RVA: 0x00002649 File Offset: 0x00000849
         public void Dispose()
         {
             if (this._autoEvent != null)
@@ -188,25 +165,18 @@ namespace ZSO
             GC.SuppressFinalize(this);
         }
 
-        // Token: 0x0400000A RID: 10
         private Thread _thWorks;
 
-        // Token: 0x0400000B RID: 11
         private readonly AutoResetEvent _autoEvent;
 
-        // Token: 0x0400000C RID: 12
         private long DiscLength;
 
-        // Token: 0x0400000D RID: 13
         private string _discPath;
 
-        // Token: 0x0400000E RID: 14
         private string IsoFilePath;
 
-        // Token: 0x0400000F RID: 15
         private readonly object thisLock = new object();
 
-        // Token: 0x04000010 RID: 16
         public const int DEFAULT_BUFFER_SIZE = 20480;
     }
 }
