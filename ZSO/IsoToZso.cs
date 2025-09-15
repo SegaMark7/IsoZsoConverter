@@ -65,7 +65,8 @@ namespace ZSO
                 {
                     if (!File.Exists(IsoFilePath))
                     {
-                        this.ProgressException?.Invoke(this, new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.IsoFileNotFound));//TODO: e.Msg=null
+                        ProgressException?.Invoke(this, 
+                            new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.IsoFileNotFound));//TODO: e.Msg=null
                         return;
                     }
 
@@ -76,133 +77,105 @@ namespace ZSO
                     //}
 
                     _autoEvent.Reset();
-                    using FileStream fileStream = new FileStream(IsoFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    using FileStream fileStream2 = new FileStream(ZsoFilePath, FileMode.OpenOrCreate);
-                    if (fileStream.Length <= 0)
+
+                    using var iso = new FileStream(IsoFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using var zso = new FileStream(ZsoFilePath, FileMode.Create, FileAccess.Write, FileShare.None);
+
+                    if (iso.Length <= 0)
                     {
-                        this.ProgressException?.Invoke(this, new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.IsoFileIsInvalid));
+                        ProgressException?.Invoke(this,
+                            new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.IsoFileIsInvalid));
                         return;
                     }
 
-                    long length = fileStream.Length;
-                    byte b = (byte)(length / 2147483648u);
-                    long num = length / 2048;
-                    fileStream2.Write(BitConverter.GetBytes(1330858330u), 0, 4);
-                    fileStream2.Write(BitConverter.GetBytes(24u), 0, 4);
-                    fileStream2.Write(BitConverter.GetBytes((ulong)length), 0, 8);
-                    fileStream2.Write(BitConverter.GetBytes(2048u), 0, 4);
-                    fileStream2.WriteByte(1);
-                    fileStream2.WriteByte(b);
-                    fileStream2.Write(new byte[2], 0, 2);
-                    long position = fileStream2.Position;
-                    uint[] array = new uint[num + 1];
-                    byte[] buffer = new byte[4];
-                    for (int i = 0; i < array.Length; i++)
-                    {
-                        fileStream2.Write(buffer, 0, 4);
-                    }
+                    long length = iso.Length;
+                    byte alignShift = (byte)(length / 2147483648u);
+                    long sectorCount = length / 2048;
 
-                    ulong num2 = (ulong)fileStream2.Position;
-                    long num3 = 0L;
-                    int num4 = -1;
-                    bool flag = false;
-                    while (num3 < num)
+                    // заголовок ZSO
+                    zso.Write(BitConverter.GetBytes(1330858330u), 0, 4); // 'ZISO'
+                    zso.Write(BitConverter.GetBytes(24u), 0, 4);
+                    zso.Write(BitConverter.GetBytes((ulong)length), 0, 8);
+                    zso.Write(BitConverter.GetBytes(2048u), 0, 4);
+                    zso.WriteByte(1);
+                    zso.WriteByte(alignShift);
+                    zso.Write(new byte[2], 0, 2);
+
+                    long indexPos = zso.Position;
+                    uint[] index = new uint[sectorCount + 1];
+                    zso.Position += index.Length * 4; // место под таблицу индексов
+
+                    ulong outPos = (ulong)zso.Position;
+                    long sector = 0;
+                    int lastPercent = -1;
+                    bool canceled = false;
+
+                    byte[] inBuf = new byte[2048];
+                    byte[] outBuf = new byte[10240];
+
+                    while (sector < sectorCount)
                     {
-                        if (_autoEvent.WaitOne(0, exitContext: false))
+                        if (_autoEvent.WaitOne(0, false))
                         {
-                            flag = true;
-                            if (this.ProgressCanceled != null)
-                            {
-                                this.ProgressCanceled(this, null);
-                            }
-
+                            canceled = true;
+                            ProgressCanceled?.Invoke(this, EventArgs.Empty);
                             break;
                         }
 
-                        byte[] array2 = new byte[2048];
-                        int num5 = fileStream.Read(array2, 0, 2048);
-                        int num6 = 10240;
-                        byte[] array3 = new byte[num6];
-                        int num7 = LZ4Codec.Encode(
-                                        array2, 0, num5,      // входной буфер и размер
-                                        array3, 0, num6       // выходной буфер и размер
-                                    );
-                        if (num2 % (ulong)(1L << (int)b) != 0)
-                        {
-                            uint num8 = (uint)((uint)(1 << (int)b) - num2 % (uint)(1 << (int)b));
-                            for (int j = 0; j < num8; j++)
-                            {
-                                fileStream2.WriteByte(DefaultPadding);
-                            }
+                        int read = iso.Read(inBuf, 0, inBuf.Length);
+                        int compressed = LZ4Codec.Encode(inBuf, 0, read, outBuf, 0, outBuf.Length);
 
-                            num2 += num8;
+                        // выравнивание
+                        if (outPos % (1u << alignShift) != 0)
+                        {
+                            uint pad = (uint)((1u << alignShift) - (outPos % (1u << alignShift)));
+                            zso.Write(new byte[pad], 0, (int)pad);
+                            outPos += pad;
                         }
 
-                        array[num3] = (uint)(num2 >> (int)b);
-                        if (num7 <= 0)
+                        index[sector] = (uint)(outPos >> alignShift);
+
+                        if (compressed <= 0 || 100 * compressed / read >= CompressThreshold)
                         {
-                            throw new Exception("Decompressed 0 bytes!");
+                            Array.Copy(inBuf, 0, outBuf, 0, read);
+                            index[sector] |= 0x80000000u;
+                            compressed = read;
                         }
 
-                        if (num7 == 0 || 100 * num7 / num5 >= CompressThreshold)
-                        {
-                            Array.Copy(array2, 0, array3, 0, num5);
-                            array[num3] |= 2147483648u;
-                            num7 = num5;
-                        }
-                        else if ((array[num3] & 0x80000000u) != 0)
-                        {
-                            throw new Exception("Align error");
-                        }
+                        zso.Write(outBuf, 0, compressed);
+                        outPos += (uint)compressed;
+                        sector++;
 
-                        fileStream2.Write(array3, 0, num7);
-                        num2 += (uint)num7;
-                        num3++;
-                        int num9 = (int)(100 * fileStream.Position / fileStream.Length);
-                        if (num9 > num4)
+                        int percent = (int)(100 * iso.Position / iso.Length);
+                        if (percent > lastPercent)
                         {
-                            num4 = num9;
-                            int ratio = (int)(num2 * 100 / (ulong)fileStream.Position);
-                            ZsoCompressionProgressEventArgs e = new ZsoCompressionProgressEventArgs(num9, ratio);
-                            if (this.ProgressChanged != null)
-                            {
-                                this.ProgressChanged(this, e);
-                            }
+                            lastPercent = percent;
+                            int ratio = (int)(outPos * 100 / (ulong)iso.Position);
+                            ProgressChanged?.Invoke(this, new ZsoCompressionProgressEventArgs(percent, ratio));
                         }
                     }
 
-                    array[num3] = (uint)(num2 >> (int)b);
-                    fileStream2.Seek(position, SeekOrigin.Begin);
-                    for (int k = 0; k < array.Length; k++)
-                    {
-                        fileStream2.Write(BitConverter.GetBytes(array[k]), 0, 4);
-                    }
+                    // финальный индекс
+                    index[sector] = (uint)(outPos >> alignShift);
+                    zso.Seek(indexPos, SeekOrigin.Begin);
+                    foreach (uint v in index)
+                        zso.Write(BitConverter.GetBytes(v), 0, 4);
 
-                    uint num10 = (uint)(num2 * 100 / (ulong)length);
-                    Console.WriteLine("ziso compress completed , total size = {0}, rate {1}%", num2, num10);
-                    fileStream.Close();
-                    fileStream2.Close();
-                    fileStream.Dispose();
-                    fileStream2.Dispose();
-                    if (flag)
+                    if (canceled)
                     {
-                        try
-                        {
-                            File.Delete(ZsoFilePath);
-                        }
-                        catch (Exception)
-                        {
-                        }
+                        try { File.Delete(ZsoFilePath); } catch { }
                     }
-
-                    if (this.ProgressCompleted != null && !flag)
+                    else
                     {
-                        this.ProgressCompleted(this, null);
+                        int rate = (int)(outPos * 100 / (ulong)length);
+                        Console.WriteLine($"ziso compress completed , total size = {outPos}, rate {rate}%");
+                        ProgressCompleted?.Invoke(this, EventArgs.Empty);
                     }
                 }
-                catch (Exception ex2)
+                catch (Exception ex)
                 {
-                    this.ProgressException?.Invoke(this, new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.Other, ex2.Message));
+                    ProgressException?.Invoke(this,
+                        new IsoToZsoExceptionEventArgs(IsoToZsoExceptions.Other, ex.Message));
                 }
             }
         }
