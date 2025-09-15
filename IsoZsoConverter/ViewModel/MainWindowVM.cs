@@ -51,6 +51,7 @@ namespace IsoZsoConverter.ViewModel
         private void IsoToZsoProgressChanged(object? sender, ZsoCompressionProgressEventArgs e)
         {
             GameInfos[_curGameIndex].Progress = $"{e.Percent}%";
+            GameInfos[_curGameIndex].Proportion = $"{e.Ratio}%";
         }
 
         private void IsoToZsoProgressCompleted(object? sender, EventArgs e)
