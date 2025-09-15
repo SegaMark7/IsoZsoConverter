@@ -34,10 +34,10 @@ namespace IsoZsoConverter.ViewModel
             //    this.IsoToZsoProgressCanceled((IsoToZso)a0, a1);
             //};
             _convIsoToZso.ProgressException += IsoToZsoProgressException;
-            //convZsoToIso.ProgressChanged += this.ZsoToIsoProgressChanged;
-            //convZsoToIso.ProgressCompleted += this.ZsoToIsoProgressCompleted;
+            _convZsoToIso.ProgressChanged += ZsoToIsoProgressChanged;
+            _convZsoToIso.ProgressCompleted += ZsoToIsoProgressCompleted;
+            _convZsoToIso.ProgressException += ZsoToIsoProgressException;
             //convZsoToIso.ProgressCanceled += this.ZsoToIsoProgressCanceled;
-            //convZsoToIso.ProgressException += this.ZsoToIsoProgressException;
 
             GameInfos.CollectionChanged += (_, __) => ConvertCommand?.NotifyCanExecuteChanged();
 
@@ -45,9 +45,46 @@ namespace IsoZsoConverter.ViewModel
             ClearFilesCommand = new RelayCommand(() => GameInfos.Clear(), () => !IsConverting);
             OutputPathCommand = new RelayCommand(BrowseOutDir, () => !IsConverting);
             ConvertCommand = new RelayCommand(Convert, () => !IsConverting && GameInfos.Count > 0);
+
+            ChangeModeCommand = new RelayCommand<string>(ChangeMode);
         }
 
+        //
+        private void ZsoToIsoProgressException(object? sender, ZsoToIsoExceptionEventArgs e)
+        {
+            MessageBox.Show(e.Msg, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            IsConverting = false;
+        }
 
+        private void ZsoToIsoProgressCompleted(object? sender, EventArgs e)
+        {
+            GameInfos[_curGameIndex].Progress = "100%";
+
+            if (++_curGameIndex < GameInfos.Count)
+            {
+                var outputExt = SelectedMode == ConvertMode.IsoToZso ? ".zso" : ".iso";
+                var outputPath = Path.Combine(OutputDir!, GameInfos[_curGameIndex].Name + outputExt);
+
+                if (SelectedMode == ConvertMode.IsoToZso)
+                    _convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                else
+                    _convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
+            }
+            else
+            {
+                _curGameIndex = 0;
+                MessageBox.Show("Все файлы успешно конвертированы", "Информация",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                IsConverting = false;
+            }
+        }
+
+        private void ZsoToIsoProgressChanged(object? sender, ZsoDecompressionProgressEventArgs e)
+        {
+            GameInfos[_curGameIndex].Progress = $"{e.Percent}%";
+        }
+
+        //
         private void IsoToZsoProgressChanged(object? sender, ZsoCompressionProgressEventArgs e)
         {
             GameInfos[_curGameIndex].Progress = $"{e.Percent}%";
@@ -82,6 +119,7 @@ namespace IsoZsoConverter.ViewModel
             MessageBox.Show(e.Msg, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             IsConverting = false;
         }
+
 
         public ConvertMode SelectedMode
         {
@@ -119,7 +157,13 @@ namespace IsoZsoConverter.ViewModel
         public RelayCommand ClearFilesCommand { get; }
         public RelayCommand OutputPathCommand { get; }
         public RelayCommand ConvertCommand { get; }
+        public RelayCommand<string> ChangeModeCommand { get; }
 
+        private void ChangeMode(string? mode)
+        {
+            if (Enum.TryParse<ConvertMode>(mode, out var newMode))
+                SelectedMode = newMode;
+        }
         public void AddFiles(IEnumerable<string> filePaths)
         {
             foreach (var file in filePaths.Where(File.Exists))

@@ -54,8 +54,8 @@ namespace ZSO
                         this.ProgressException?.Invoke(this, new ZsoToIsoExceptionEventArgs(ZsoToIsoExceptions.IsoFileAlreadyExists));
                         return;
                     }
-                    ZSOReadStream zSOReadStream = new ZSOReadStream(ZsoFilePath, DebugIsoFilePath);//TODO
-                    FileStream fileStream = new FileStream(IsoFilePath, FileMode.CreateNew);//TODO
+                    using ZSOReadStream zSOReadStream = new ZSOReadStream(ZsoFilePath, DebugIsoFilePath);//TODO
+                    using FileStream fileStream = new FileStream(IsoFilePath, FileMode.CreateNew);//TODO
                     byte[] buffer = new byte[10485760];
                     zSOReadStream.Seek(0L, SeekOrigin.Begin);
                     fileStream.Seek(0L, SeekOrigin.Begin);

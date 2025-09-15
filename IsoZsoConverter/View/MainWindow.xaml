@@ -26,13 +26,22 @@
             Grid.Row="0"
             Margin="0,0,0,10"
             Header="Выбрать режим">
-            <StackPanel Margin="10,5,0,5" Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal">
                 <RadioButton
                     Margin="0,0,20,0"
-                    Content="ISO -&gt; ZSO"
+                    Command="{Binding ChangeModeCommand}"
+                    CommandParameter="IsoToZso"
+                    Content="ISO → ZSO"
+                    GroupName="ConvertMode"
                     IsChecked="True" />
-                <RadioButton Content="ZSO -&gt; ISO" IsEnabled="False" />
+
+                <RadioButton
+                    Command="{Binding ChangeModeCommand}"
+                    CommandParameter="ZsoToIso"
+                    Content="ZSO → ISO"
+                    GroupName="ConvertMode" />
             </StackPanel>
+
         </GroupBox>
 
         <!--  Выбрать файлы  -->
