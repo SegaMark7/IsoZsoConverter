@@ -20,9 +20,9 @@ namespace ZSO
         {
             _isDebug = debugIsoPath != null;
             if (_isDebug)
-                _isoStreamReal = new FileStream(debugIsoPath, FileMode.Open, FileAccess.Read);
+                _isoStreamReal = new FileStream(debugIsoPath, FileMode.Open, FileAccess.Read, FileShare.Read);
 
-            _isoStream = new FileStream(filePath, FileMode.Open, FileAccess.Read);
+            _isoStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
 
             // читаем заголовок
             if (ReadUInt32() != 1330858330U) // "ZISO"

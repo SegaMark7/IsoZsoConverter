@@ -60,7 +60,7 @@ namespace ZSO
                     //}
 
                     using var zsoStream = new ZSOReadStream(_zsoFilePath, _debugIsoFilePath);
-                    using var isoStream = new FileStream(_isoFilePath, FileMode.CreateNew);
+                    using var isoStream = new FileStream(_isoFilePath, FileMode.Create, FileAccess.Write, FileShare.None);
 
                     var buffer = new byte[BufferSize];
                     int bytesRead;
