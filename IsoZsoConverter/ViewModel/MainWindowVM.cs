@@ -129,7 +129,13 @@ namespace IsoZsoConverter.ViewModel
         public string? OutputDir
         {
             get => _outputPath;
-            set => SetProperty(ref _outputPath, value);
+            set
+            {
+                if (!IsConverting)
+                {
+                    SetProperty(ref _outputPath, value);
+                }
+            }
         }
 
         public bool IsConverting
@@ -225,9 +231,26 @@ namespace IsoZsoConverter.ViewModel
                 var outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + outputExt);
 
                 if (SelectedMode == ConvertMode.IsoToZso)
+                {
+                    if (Path.GetExtension(GameInfos[_curGameIndex].Path) == ".zso")
+                    {
+                        MessageBox.Show("Файл уже является zso", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                        IsConverting = false;
+                        return;
+                    }
                     _convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                }
                 else
+                {
+                    if (Path.GetExtension(GameInfos[_curGameIndex].Path) == ".iso")
+                    {
+                        MessageBox.Show("Файл уже является iso", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                        IsConverting = false;
+                        return;
+                    }
                     _convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                }
+
             }
             catch (Exception ex)
             {
