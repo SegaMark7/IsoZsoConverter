@@ -19,9 +19,9 @@ namespace IsoZsoConverter.ViewModel
     {
         private ConvertMode _selectedMode = ConvertMode.IsoToZso;
         private string? _outputPath;
-        private int _curGameIndex = 0;
-        private IsoToZso _convIsoToZso = new();
-        private ZsoToIso _convZsoToIso = new();
+        private int _curGameIndex;
+        private readonly IsoToZso _convIsoToZso = new();
+        private readonly ZsoToIso _convZsoToIso = new();
         private bool _isConverting = false;
 
         public MainWindowVM()
@@ -29,15 +29,15 @@ namespace IsoZsoConverter.ViewModel
 
             _convIsoToZso.ProgressChanged += IsoToZsoProgressChanged;
             _convIsoToZso.ProgressCompleted += IsoToZsoProgressCompleted;
-            //this.convIsoToZso.ProgressCanceled += delegate (object a0, EventArgs a1)
+            //convIsoToZso.ProgressCanceled += delegate (object a0, EventArgs a1)
             //{
             //    this.IsoToZsoProgressCanceled((IsoToZso)a0, a1);
             //};
             _convIsoToZso.ProgressException += IsoToZsoProgressException;
-            //this.convZsoToIso.ProgressChanged += this.ZsoToIsoProgressChanged;
-            //this.convZsoToIso.ProgressCompleted += this.ZsoToIsoProgressCompleted;
-            //this.convZsoToIso.ProgressCanceled += this.ZsoToIsoProgressCanceled;
-            //this.convZsoToIso.ProgressException += this.ZsoToIsoProgressException;
+            _convZsoToIso.ProgressChanged += ZsoToIsoProgressChanged;
+            _convZsoToIso.ProgressCompleted += ZsoToIsoProgressCompleted;
+            _convZsoToIso.ProgressException += ZsoToIsoProgressException;
+            //convZsoToIso.ProgressCanceled += this.ZsoToIsoProgressCanceled;
 
             GameInfos.CollectionChanged += (_, __) => ConvertCommand?.NotifyCanExecuteChanged();
 
@@ -45,38 +45,71 @@ namespace IsoZsoConverter.ViewModel
             ClearFilesCommand = new RelayCommand(() => GameInfos.Clear(), () => !IsConverting);
             OutputPathCommand = new RelayCommand(BrowseOutDir, () => !IsConverting);
             ConvertCommand = new RelayCommand(Convert, () => !IsConverting && GameInfos.Count > 0);
+
+            ChangeModeCommand = new RelayCommand<string>(ChangeMode);
         }
 
+        //
+        private void ZsoToIsoProgressException(object? sender, ZsoToIsoExceptionEventArgs e)
+        {
+            MessageBox.Show(e.Msg, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+            IsConverting = false;
+        }
 
+        private void ZsoToIsoProgressCompleted(object? sender, EventArgs e)
+        {
+            GameInfos[_curGameIndex].Progress = "100%";
+
+            if (++_curGameIndex < GameInfos.Count)
+            {
+                var outputExt = SelectedMode == ConvertMode.IsoToZso ? ".zso" : ".iso";
+                var outputPath = Path.Combine(OutputDir!, GameInfos[_curGameIndex].Name + outputExt);
+
+                if (SelectedMode == ConvertMode.IsoToZso)
+                    _convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                else
+                    _convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
+            }
+            else
+            {
+                _curGameIndex = 0;
+                MessageBox.Show("Все файлы успешно конвертированы", "Информация",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                IsConverting = false;
+            }
+        }
+
+        private void ZsoToIsoProgressChanged(object? sender, ZsoDecompressionProgressEventArgs e)
+        {
+            GameInfos[_curGameIndex].Progress = $"{e.Percent}%";
+        }
+
+        //
         private void IsoToZsoProgressChanged(object? sender, ZsoCompressionProgressEventArgs e)
         {
             GameInfos[_curGameIndex].Progress = $"{e.Percent}%";
+            GameInfos[_curGameIndex].Proportion = $"{e.Ratio}%";
         }
 
         private void IsoToZsoProgressCompleted(object? sender, EventArgs e)
         {
             GameInfos[_curGameIndex].Progress = "100%";
 
-            ++_curGameIndex;
-            if (_curGameIndex < GameInfos.Count)
+            if (++_curGameIndex < GameInfos.Count)
             {
-                string outputPath;
-                switch (SelectedMode)
-                {
-                    case ConvertMode.IsoToZso:
-                        outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".zso");
-                        this._convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
-                        break;
-                    case ConvertMode.ZsoToIso:
-                        outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".iso");
-                        this._convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
-                        break;
-                }
+                var outputExt = SelectedMode == ConvertMode.IsoToZso ? ".zso" : ".iso";
+                var outputPath = Path.Combine(OutputDir!, GameInfos[_curGameIndex].Name + outputExt);
+
+                if (SelectedMode == ConvertMode.IsoToZso)
+                    _convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                else
+                    _convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
             }
             else
             {
                 _curGameIndex = 0;
-                MessageBox.Show("Все файлы успешно конвертированы", "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("Все файлы успешно конвертированы", "Информация",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
                 IsConverting = false;
             }
         }
@@ -87,6 +120,7 @@ namespace IsoZsoConverter.ViewModel
             IsConverting = false;
         }
 
+
         public ConvertMode SelectedMode
         {
             get => _selectedMode;
@@ -95,7 +129,13 @@ namespace IsoZsoConverter.ViewModel
         public string? OutputDir
         {
             get => _outputPath;
-            set => SetProperty(ref _outputPath, value);
+            set
+            {
+                if (!IsConverting)
+                {
+                    SetProperty(ref _outputPath, value);
+                }
+            }
         }
 
         public bool IsConverting
@@ -123,14 +163,17 @@ namespace IsoZsoConverter.ViewModel
         public RelayCommand ClearFilesCommand { get; }
         public RelayCommand OutputPathCommand { get; }
         public RelayCommand ConvertCommand { get; }
+        public RelayCommand<string> ChangeModeCommand { get; }
 
+        private void ChangeMode(string? mode)
+        {
+            if (Enum.TryParse<ConvertMode>(mode, out var newMode))
+                SelectedMode = newMode;
+        }
         public void AddFiles(IEnumerable<string> filePaths)
         {
-            foreach (var file in filePaths)
+            foreach (var file in filePaths.Where(File.Exists))
             {
-                if (!File.Exists(file))
-                    continue;
-
                 GameInfos.Add(new GameInfo(Path.GetFileNameWithoutExtension(file))
                 {
                     Progress = "0%",
@@ -138,10 +181,10 @@ namespace IsoZsoConverter.ViewModel
                     Path = file
                 });
             }
+
             if (string.IsNullOrEmpty(OutputDir))
-            {
                 OutputDir = Path.GetDirectoryName(filePaths.First());
-            }
+
             ConvertCommand?.NotifyCanExecuteChanged();
         }
 
@@ -177,30 +220,37 @@ namespace IsoZsoConverter.ViewModel
 
         private void Convert()
         {
-            IsConverting = true;
             try
             {
-                string outputPath;
                 if (string.IsNullOrEmpty(OutputDir))
-                {
                     throw new Exception("Output dir is empty");
+
+                IsConverting = true;
+
+                var outputExt = SelectedMode == ConvertMode.IsoToZso ? ".zso" : ".iso";
+                var outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + outputExt);
+
+                if (SelectedMode == ConvertMode.IsoToZso)
+                {
+                    if (Path.GetExtension(GameInfos[_curGameIndex].Path) == ".zso")
+                    {
+                        MessageBox.Show("Файл уже является zso", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                        IsConverting = false;
+                        return;
+                    }
+                    _convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
+                }
+                else
+                {
+                    if (Path.GetExtension(GameInfos[_curGameIndex].Path) == ".iso")
+                    {
+                        MessageBox.Show("Файл уже является iso", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                        IsConverting = false;
+                        return;
+                    }
+                    _convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
                 }
 
-                switch (SelectedMode)
-                {
-                    case ConvertMode.IsoToZso:
-                        outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".zso");
-                        this._convIsoToZso.Run(GameInfos[_curGameIndex].Path, outputPath);
-                        IsConverting = true;
-                        break;
-                    case ConvertMode.ZsoToIso:
-                        outputPath = Path.Combine(OutputDir, GameInfos[_curGameIndex].Name + ".iso");
-                        this._convZsoToIso.Run(GameInfos[_curGameIndex].Path, outputPath);
-                        IsConverting = true;
-                        break;
-                    default:
-                        throw new NotImplementedException("Unknown convert mode");
-                }
             }
             catch (Exception ex)
             {
@@ -211,11 +261,11 @@ namespace IsoZsoConverter.ViewModel
 
         public void LoadFromArgs(string[] args)
         {
-            if (args == null || args.Length == 0)
-                return;
-
-            GameInfos.Clear();
-            AddFiles(args);
+            if (args?.Length > 0)
+            {
+                GameInfos.Clear();
+                AddFiles(args);
+            }
         }
     }
 }

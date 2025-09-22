@@ -5,6 +5,7 @@ namespace IsoZsoConverter.Model
     public class GameInfo : ObservableObject
     {
         private string _progress;
+        private string _proportion;
 
         /// <summary>
         /// 
@@ -30,7 +31,11 @@ namespace IsoZsoConverter.Model
             get => _progress;
             set => SetProperty(ref _progress, value);
         }
-        public string Proportion { get; set; }
+        public string Proportion
+        {
+            get => _progress;
+            set => SetProperty(ref _progress, value);
+        }
         public string Path { get; set; }
     }
 }

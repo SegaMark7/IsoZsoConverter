@@ -4,7 +4,8 @@
     <TargetFramework>net9.0-windows</TargetFramework>
     <RootNamespace>ZSO</RootNamespace>
     <AssemblyName>ZSO</AssemblyName>
-    <OutputType>Library</OutputType>
+	<Nullable>enable</Nullable>
+	<OutputType>Library</OutputType>
     <FileAlignment>512</FileAlignment>
 	<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 	<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
