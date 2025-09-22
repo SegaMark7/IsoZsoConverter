@@ -1,4 +1,5 @@
 ﻿using IsoZsoConverter.ViewModel;
+using System.Reflection;
 using System.Windows;
 
 namespace IsoZsoConverter
@@ -11,6 +12,13 @@ namespace IsoZsoConverter
         public MainWindow()
         {
             InitializeComponent();
+            Loaded += Window_Loaded;
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            var asm = Assembly.GetExecutingAssembly().GetName();
+            Title = $"{asm.Name} {asm.Version}";
         }
 
         private void DataGrid_DragOver(object sender, DragEventArgs e)
